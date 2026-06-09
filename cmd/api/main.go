@@ -1,1 +1,47 @@
-package api
+package main
+
+import (
+	"go-auth/internal/auth"
+	"go-auth/internal/config"
+	"go-auth/internal/database"
+	"go-auth/internal/router"
+	"go-auth/internal/user"
+	"log"
+	"net/http"
+
+	"github.com/joho/godotenv"
+)
+
+func main() {
+	_ = godotenv.Load()
+
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	db, err := database.NewPostgres(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	log.Println("postgresql database connected successfully")
+
+	defer db.Close()
+
+	userRepo := user.NewRepository(db)
+	userService := user.NewService(userRepo)
+	authService := auth.NewService(userService)
+	authHandler := auth.NewHandler(authService)
+
+	r := router.New(authHandler)
+
+	server := &http.Server{
+		Addr:    ":" + cfg.Port,
+		Handler: r,
+	}
+
+	log.Println("server running on port", cfg.Port)
+	log.Fatal(server.ListenAndServe())
+
+}
