@@ -31,7 +31,9 @@ func main() {
 
 	userRepo := user.NewRepository(db)
 	userService := user.NewService(userRepo)
-	authService := auth.NewService(userService)
+
+	authRepo := auth.NewRepository(db)
+	authService := auth.NewService(userService, cfg, authRepo)
 	authHandler := auth.NewHandler(authService)
 
 	r := router.New(authHandler)
