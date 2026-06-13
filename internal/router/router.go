@@ -4,10 +4,14 @@ import (
 	"net/http"
 
 	"go-auth/internal/auth"
+	"go-auth/internal/config"
+	"go-auth/internal/todo"
 )
 
 func New(
+	cfg *config.Config,
 	authH *auth.Handler,
+	todoH *todo.Handler,
 
 ) http.Handler {
 
@@ -18,7 +22,8 @@ func New(
 		w.Write([]byte("OK"))
 	})
 
-	auth.RegisterRoutes(mux, authH)
+	auth.RegisterRoutes(mux, cfg, authH)
+	todo.RegisterRoutes(mux, cfg, todoH)
 
 	return mux
 }

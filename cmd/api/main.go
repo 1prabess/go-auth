@@ -5,6 +5,7 @@ import (
 	"go-auth/internal/config"
 	"go-auth/internal/database"
 	"go-auth/internal/router"
+	"go-auth/internal/todo"
 	"go-auth/internal/user"
 	"log"
 	"net/http"
@@ -36,7 +37,11 @@ func main() {
 	authService := auth.NewService(userService, cfg, authRepo)
 	authHandler := auth.NewHandler(authService)
 
-	r := router.New(authHandler)
+	todoRepo := todo.NewRepository(db)
+	todoService := todo.NewService(todoRepo)
+	todoHandler := todo.NewHandler(todoService)
+
+	r := router.New(cfg, authHandler, todoHandler)
 
 	server := &http.Server{
 		Addr:    ":" + cfg.Port,
