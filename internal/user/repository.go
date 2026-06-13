@@ -28,7 +28,7 @@ func (r *userRepository) GetByEmail(ctx context.Context, email string) (*User, e
 	var u User
 
 	query := `
-	SELECT id,username, email, password, created_at, updated_at
+	SELECT id,username, email, password, role, created_at, updated_at
 	FROM users
 	WHERE email = $1
 	`
@@ -37,6 +37,7 @@ func (r *userRepository) GetByEmail(ctx context.Context, email string) (*User, e
 		&u.Username,
 		&u.Email,
 		&u.Password,
+		&u.Role,
 		&u.CreatedAt,
 		&u.UpdatedAt,
 	)
@@ -57,7 +58,7 @@ func (r *userRepository) GetByID(ctx context.Context, id int64) (*User, error) {
 	var u User
 
 	query := `
-	SELECT id, username, email, password, created_at, updated_at
+	SELECT id, username, email, password, role, created_at, updated_at
 	FROM users
 	WHERE id = $1
 	`
@@ -67,6 +68,7 @@ func (r *userRepository) GetByID(ctx context.Context, id int64) (*User, error) {
 		&u.Username,
 		&u.Email,
 		&u.Password,
+		&u.Role,
 		&u.CreatedAt,
 		&u.UpdatedAt,
 	)
@@ -84,15 +86,16 @@ func (r *userRepository) Create(ctx context.Context, username, email, password s
 	var u User
 
 	query := `
-	INSERT into users (username, email, password)
-	VALUES ($1, $2, $3)
-	RETURNING id, username, email, password, created_at, updated_at
+	INSERT into users (username, email, password, role)
+	VALUES ($1, $2, $3, 'user')
+	RETURNING id, username, email, password, role, created_at, updated_at
 	`
 	err := r.db.QueryRow(ctx, query, username, email, password).Scan(
 		&u.ID,
 		&u.Username,
 		&u.Email,
 		&u.Password,
+		&u.Role,
 		&u.CreatedAt,
 		&u.UpdatedAt,
 	)
