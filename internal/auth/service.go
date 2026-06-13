@@ -15,6 +15,7 @@ type AuthService interface {
 	Register(ctx context.Context, dto *RegisterRequest) (*RegisterResponse, error)
 	Login(ctx context.Context, dto *LoginRequest, userAgent string) (*LoginResponse, error)
 	Refresh(ctx context.Context, dto *RefreshRequest, userAgent string) (*RefreshResponse, error)
+	Logout(ctx context.Context, dto *LogoutRequest, userID int64) error
 }
 
 type authService struct {
@@ -41,6 +42,7 @@ func (s *authService) Register(ctx context.Context, dto *RegisterRequest) (*Regi
 		ID:       u.ID,
 		Email:    u.Email,
 		Username: u.Username,
+		Role:     u.Role,
 	}, nil
 }
 
@@ -59,7 +61,7 @@ func (s *authService) Login(ctx context.Context, dto *LoginRequest, userAgent st
 		return nil, ErrInvalidCredentials
 	}
 
-	accessToken, err := GenerateAccessToken(existing.ID, existing.Username, s.cfg.JWTSecret)
+	accessToken, err := GenerateAccessToken(existing.ID, existing.Username, existing.Role, s.cfg.JWTSecret)
 	if err != nil {
 		return nil, apperror.ErrInternalServer
 	}
@@ -87,19 +89,6 @@ func (s *authService) Login(ctx context.Context, dto *LoginRequest, userAgent st
 }
 
 func (s *authService) Refresh(ctx context.Context, dto *RefreshRequest, userAgent string) (*RefreshResponse, error) {
-	/*
-
-	   - hash token
-	   - get session by hashed token
-	   - delete the session
-	   - create new token
-	   - hash token
-	   - create new session
-	   - create new access token
-	   - send back token
-
-	*/
-
 	refreshTokenHash := HashRefreshToken(dto.RefreshToken)
 	session, err := s.repo.GetSessionByHash(ctx, refreshTokenHash)
 	if err != nil {
@@ -134,7 +123,7 @@ func (s *authService) Refresh(ctx context.Context, dto *RefreshRequest, userAgen
 		return nil, apperror.ErrInternalServer
 	}
 
-	newAccessToken, err := GenerateAccessToken(user.ID, user.Username, s.cfg.JWTSecret)
+	newAccessToken, err := GenerateAccessToken(user.ID, user.Username, user.Role, s.cfg.JWTSecret)
 	if err != nil {
 		return nil, apperror.ErrInternalServer
 	}
@@ -144,5 +133,21 @@ func (s *authService) Refresh(ctx context.Context, dto *RefreshRequest, userAgen
 		AccessToken:  newAccessToken,
 		UserID:       user.ID,
 	}, nil
+
+}
+
+func (s *authService) Logout(ctx context.Context, dto *LogoutRequest, userID int64) error {
+	refreshTokenHash := HashRefreshToken(dto.RefreshToken)
+
+	session, err := s.repo.GetSessionByHash(ctx, refreshTokenHash)
+	if err != nil {
+		return err
+	}
+
+	if session == nil || session.UserId != userID {
+		return ErrInvalidToken
+	}
+
+	return s.repo.DeleteSession(ctx, session.ID)
 
 }

@@ -94,3 +94,35 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 
 	response.Success(w, http.StatusOK, res)
 }
+
+func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
+	user, ok := GetUserFromRequest(r)
+	if !ok {
+		response.Error(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	var req LogoutRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.Error(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	if err := validator.Validate.Struct(req); err != nil {
+		errors := validator.GetValidationErrors(err)
+		response.ValidationError(w, http.StatusBadRequest, errors)
+		return
+	}
+
+	err := h.service.Logout(r.Context(), &req, user.UserID)
+	if err != nil {
+		if errors.Is(err, ErrInvalidToken) {
+			response.Error(w, http.StatusUnauthorized, "invalid refresh token")
+			return
+		}
+		response.Error(w, http.StatusInternalServerError, "logout failed")
+		return
+	}
+
+	response.Success(w, http.StatusOK, nil)
+}
